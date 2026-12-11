@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Samarth Industries</title>
+<style>
+*{box-sizing:border-box}
+body{font-family:Arial,sans-serif;margin:0;background:#f2f2f2}
+header{background:#8b0000;color:#fff;padding:12px;text-align:center;font-size:20px;font-weight:bold}
+nav{display:flex;flex-wrap:wrap;background:#333}
+nav button{flex:1;padding:12px;border:0;background:#333;color:#fff;font-size:14px}
+nav button.on{background:#c00}
+.page{display:none;padding:10px}
+.page.on{display:block}
+input,select,textarea{width:100%;padding:9px;margin:4px 0;border:1px solid #999;border-radius:4px;font-size:15px}
+button.b{background:#8b0000;color:#fff;border:0;padding:10px 14px;border-radius:4px;margin:4px 2px;font-size:15px}
+button.g{background:#555}
+.card{background:#fff;padding:10px;margin:8px 0;border-radius:6px}
+table{width:100%;border-collapse:collapse;background:#fff;font-size:13px}
+th,td{border:1px solid #888;padding:5px;text-align:left}
+th{background:#eee}
+.r{text-align:right}
+#inv{background:#fff;padding:10px;border:1px solid #000;font-size:13px}
+.hd{text-align:center}
+.hd h1{color:#8b0000;margin:2px;font-size:26px}
+@media print{header,nav,.noprint,.page:not(#pPrint){display:none!important}#pPrint{display:block!important;padding:0}}
+</style>
+</head>
+<body>
+<header>SAMARTH INDUSTRIES</header>
+<nav>
+<button class="on" onclick="show('pBill',this)">Bill</button>
+<button onclick="show('pParty',this)">Party</button>
+<button onclick="show('pItem',this)">Item</button>
+<button onclick="show('pStock',this)">Stock</button>
+<button onclick="show('pStaff',this)">Attendance</button>
+<button onclick="show('pSum',this)">Summary</button>
+</nav>
+
+<!-- BILL -->
+<div class="page on" id="pBill">
+<div class="card">
+<select id="bParty"></select>
+<input id="bNo" placeholder="Bill No (e.g. GST /737/26-27)">
+<input id="bDate" type="date">
+<input id="bChallan" placeholder="Challan No">
+<input id="bOrder" placeholder="Your Order No">
+<input id="bVeh" placeholder="Vehicle No">
+</div>
+<div class="card">
+<b>Add Item</b>
+<select id="bItem" onchange="fillRate()"></select>
+<input id="bPO" placeholder="PO Number">
+<input id="bQty" type="number" placeholder="Quantity">
+<input id="bRate" type="number" step="0.01" placeholder="Rate">
+<button class="b" onclick="addLine()">+ Add Line</button>
+<table id="lines"></table>
+</div>
+<div class="card">
+Total GST %: <input id="gstp" type="number" value="18" oninput="renderLines()">
+<div id="tot"></div>
+<button class="b" onclick="saveBill()">Save and View Bill</button>
+<button class="b g" onclick="clearBill()">New Bill</button>
+</div>
+<div class="card"><b>Old Bills</b><div id="oldBills"></div></div>
+</div>
+
+<!-- PARTY -->
+<div class="page" id="pParty">
+<div class="card">
+<input id="pName" placeholder="Party Name">
+<textarea id="pAddr" rows="3" placeholder="Address"></textarea>
+<input id="pGst" placeholder="GSTIN">
+<button class="b" onclick="addParty()">Save Party</button>
+</div>
+<div id="partyList"></div>
+</div>
+
+<!-- ITEM -->
+<div class="page" id="pItem">
+<div class="card">
+<input id="iCode" placeholder="Item Code / Number">
+<input id="iName" placeholder="Item Name">
+<input id="iRate" type="number" step="0.01" placeholder="Rate">
+<button class="b" onclick="addItem()">Save Item</button>
+</div>
+<div id="itemList"></div>
+</div>
+
+<!-- STOCK INWARD / OUTWARD -->
+<div class="page" id="pStock">
+<div class="card">
+<select id="sType"><option value="IN">Inward (stock received)</option><option value="OUT">Outward (stock sent)</option></select>
+<select id="sItem"></select>
+<input id="sQty" type="number" placeholder="Quantity">
+<input id="sPO" placeholder="PO Number">
+<input id="sDate" type="date">
+<input id="sNote" placeholder="Note">
+<button class="b" onclick="addStock()">Save Entry</button>
+</div>
+<div class="card"><b>Current Stock</b><div id="stockSum"></div></div>
+<div class="card"><b>Entry List</b><div id="stockList"></div></div>
+</div>
+
+<!-- ATTENDANCE -->
+<div class="page" id="pStaff">
+<div class="card">
+<input id="stName" placeholder="Staff Name">
+<button class="b" onclick="addStaff()">Add Staff</button>
+</div>
+<div class="card">
+Date: <input id="aDate" type="date" onchange="renderStaff()">
+<div id="staffList"></div>
+</div>
+<div class="card">
+Month: <input id="aMonth" type="month" onchange="renderStaff()">
+<div id="monthSum"></div>
+</div>
+</div>
+
+<!-- SUMMARY -->
+<div class="page" id="pSum">
+<div class="card" id="sumBox"></div>
+<div class="card">
+<button class="b" onclick="backup()">Download Backup</button>
+<input type="file" id="rest" onchange="restore(event)">
+</div>
+</div>
+
+<!-- PRINT BILL -->
+<div class="page" id="pPrint">
+<div class="noprint">
+<button class="b" onclick="window.print()">Print / Save PDF</button>
+<button class="b g" onclick="show('pBill',document.querySelector('nav button'))">Back</button>
+</div>
+<div id="inv"></div>
+</div>
+
+<script>
+var CO={name:'SAMARTH INDUSTRIES',addr:'Gala No 9 & 10 Apex Industrial Estate, Near Smart Tiles, Pelhar Road Vasai Virar, Maharashtra, 401208',mob:'9377023085',uan:'MH29A0006834',hsn:'9989',gst:'27BDOPS0179J1ZX',bank:'Bank of Maharashtra',branch:'Pelhar Branch',acc:'60299294354'};
+var D;
+try{D=JSON.parse(localStorage.getItem('samarth')||'null');}catch(e){D=null;}
+if(!D){D={parties:[],items:[],stock:[],staff:[],att:{},bills:[]};}
+var lines=[];
+function save(){try{localStorage.setItem('samarth',JSON.stringify(D));}catch(e){}}
+function $(i){return document.getElementById(i);}
+function show(id,btn){document.querySelectorAll('.page').forEach(function(p){p.classList.remove('on')});$(id).classList.add('on');document.querySelectorAll('nav button').forEach(function(b){b.classList.remove('on')});if(btn)btn.classList.add('on');refresh();}
+function today(){return new Date().toISOString().slice(0,10);}
+function fmt(n){return Number(n).toFixed(2);}
+function dmy(d){if(!d)return '';var a=d.split('-');return a[2]+'.'+a[1]+'.'+a[0].slice(2);}
+
+function addParty(){if(!$('pName').value)return alert('Enter party name');D.parties.push({name:$('pName').value,addr:$('pAddr').value,gst:$('pGst').value});save();$('pName').value=$('pAddr').value=$('pGst').value='';refresh();}
+function delParty(i){if(confirm('Delete this party?')){D.parties.splice(i,1);save();refresh();}}
+function addItem(){if(!$('iCode').value||!$('iName').value)return alert('Enter item code and name');D.items.push({code:$('iCode').value,name:$('iName').value,rate:$('iRate').value||0});save();$('iCode').value=$('iName').value=$('iRate').value='';refresh();}
+function delItem(i){if(confirm('Delete this item?')){D.items.splice(i,1);save();refresh();}}
+function fillRate(){var it=D.items[$('bItem').value];if(it)$('bRate').value=it.rate;}
+
+function addLine(){var it=D.items[$('bItem').value];if(!it)return alert('Add an item first');var q=parseFloat($('bQty').value),r=parseFloat($('bRate').value);if(!q||!r)return alert('Enter quantity and rate');lines.push({code:it.code,name:it.name,po:$('bPO').value,qty:q,rate:r,amt:Math.round(q*r*100)/100});$('bQty').value='';renderLines();}
+function delLine(i){lines.splice(i,1);renderLines();}
+function calc(){var g=0,q=0;lines.forEach(function(l){g+=l.amt;q+=l.qty;});g=Math.round(g*100)/100;var p=parseFloat($('gstp').value)||0;var h=Math.round(g*p/200*100)/100;var raw=g+h*2;var net=Math.round(raw);return{gross:g,qty:q,half:h,p:p,ro:Math.round((net-raw)*100)/100,net:net};}
+function renderLines(){var h='<tr><th>#</th><th>Item</th><th>Qty</th><th>Rate</th><th>Amount</th><th></th></tr>';lines.forEach(function(l,i){h+='<tr><td>'+(i+1)+'</td><td>'+l.code+' '+l.name+'<br><small>PO: '+l.po+'</small></td><td>'+l.qty+'</td><td>'+l.rate+'</td><td class="r">'+fmt(l.amt)+'</td><td><button onclick="delLine('+i+')">x</button></td></tr>';});$('lines').innerHTML=h;var c=calc();$('tot').innerHTML='Total Qty: '+c.qty+'<br>Gross: '+fmt(c.gross)+'<br>SGST: '+fmt(c.half)+' | CGST: '+fmt(c.half)+'<br>R/O: '+fmt(c.ro)+'<br><b>Net: '+fmt(c.net)+'</b>';}
+function clearBill(){lines=[];$('bNo').value=$('bChallan').value=$('bOrder').value=$('bVeh').value='';renderLines();}
+function saveBill(){if(!lines.length)return alert('No items added');var pt=D.parties[$('bParty').value];if(!pt)return alert('Select a party');if(!$('bNo').value)return alert('Enter bill number');var b={no:$('bNo').value,date:$('bDate').value,challan:$('bChallan').value,order:$('bOrder').value,veh:$('bVeh').value,party:pt,lines:JSON.parse(JSON.stringify(lines)),c:calc()};D.bills.push(b);b.lines.forEach(function(l){D.stock.push({type:'OUT',code:l.code,name:l.name,qty:l.qty,po:l.po,date:b.date,note:'Bill '+b.no});});save();showBill(b);}
+function showBill(b){var h='<div class="hd"><small>TAX INVOICE | AN ISO 9001:2015 CERTIFIED | Mob: '+CO.mob+'</small><h1>'+CO.name+'</h1><small>MSME UAN - '+CO.uan+'</small><br><small>'+CO.addr+'</small></div><hr>';h+='<table><tr><td><b>M/s:- '+b.party.name+'</b><br>'+b.party.addr.replace(/\n/g,'<br>')+'<br>GSTIN: '+b.party.gst+'</td><td>Bill No: <b>'+b.no+'</b><br>Date: '+dmy(b.date)+'<br>Challan No: '+b.challan+'<br>Your Order No: '+b.order+'</td></tr></table><br>';h+='<table><tr><th>SR</th><th>Item no</th><th>Item Name</th><th>Qty</th><th>UOM</th><th>Rate</th><th>Amount</th></tr>';b.lines.forEach(function(l,i){h+='<tr><td>'+(i+1)+'</td><td>'+l.code+'</td><td>'+l.name+'<br><small>Purchase Order No '+l.po+'</small></td><td>'+l.qty+'</td><td>Nos</td><td>'+fmt(l.rate)+'</td><td class="r">'+fmt(l.amt)+'</td></tr>';});h+='<tr><td colspan="7">Vehicle NO :- '+b.veh+'</td></tr><tr><td colspan="3" class="r"><b>Total Qty</b></td><td colspan="4"><b>'+b.c.qty+'</b></td></tr></table><br>';h+='<table><tr><td>HSN CODE : '+CO.hsn+'<br>GST NO :- '+CO.gst+'<br>BANK DETAILS :-'+CO.bank+'<br>BRANCH NAME :- '+CO.branch+'<br>A/C NO:- '+CO.acc+'</td><td class="r">GROSS AMOUNT: '+fmt(b.c.gross)+'<br>SGST @ '+(b.c.p/2)+'%: '+fmt(b.c.half)+'<br>CGST @ '+(b.c.p/2)+'%: '+fmt(b.c.half)+'<br>R/O: '+fmt(b.c.ro)+'<br><b>NET AMOUNT: '+fmt(b.c.net)+'</b></td></tr></table><p><small>DECLARATION: WE DECLARE THAT THIS INVOICE SHOWS THE ACTUAL PRICE OF THE GOODS DESCRIBED AND THAT ALL PARTICULARS ARE TRUE AND CORRECT</small></p><p class="r"><b>'+CO.name+'</b><br><br>Authorised Signature</p>';$('inv').innerHTML=h;show('pPrint',null);}
+function openBill(i){showBill(D.bills[i]);}
+function delBill(i){if(confirm('Delete this bill?')){D.bills.splice(i,1);save();refresh();}}
+
+function addStock(){var it=D.items[$('sItem').value];if(!it)return alert('Select an item');var q=parseFloat($('sQty').value);if(!q)return alert('Enter quantity');D.stock.push({type:$('sType').value,code:it.code,name:it.name,qty:q,po:$('sPO').value,date:$('sDate').value||today(),note:$('sNote').value});save();$('sQty').value=$('sPO').value=$('sNote').value='';refresh();}
+function delStock(i){if(confirm('Delete this entry?')){D.stock.splice(i,1);save();refresh();}}
+
+function addStaff(){if(!$('stName').value)return alert('Enter name');D.staff.push($('stName').value);save();$('stName').value='';refresh();}
+function delStaff(i){if(confirm('Remove this staff member?')){D.staff.splice(i,1);save();refresh();}}
+function mark(i,v){var d=$('aDate').value||today();D.att[d]=D.att[d]||{};D.att[d][D.staff[i]]=v;save();renderStaff();}
+function renderStaff(){var d=$('aDate').value||today();var h='';D.staff.forEach(function(s,i){var v=(D.att[d]||{})[s]||'';var lbl=v=='P'?'Present':v=='A'?'Absent':v=='H'?'Half Day':'';h+='<div style="margin:6px 0"><b>'+s+'</b> '+(lbl?'('+lbl+')':'')+'<br><button class="b" onclick="mark('+i+',\'P\')">Present</button><button class="b g" onclick="mark('+i+',\'A\')">Absent</button><button class="b g" onclick="mark('+i+',\'H\')">Half Day</button><button class="b g" onclick="delStaff('+i+')">Remove</button></div>';});$('staffList').innerHTML=h||'No staff added';var m=$('aMonth').value||today().slice(0,7);var t='<table><tr><th>Name</th><th>Present</th><th>Half</th><th>Absent</th></tr>';D.staff.forEach(function(s){var p=0,hh=0,a=0;for(var k in D.att){if(k.slice(0,7)==m){var v=D.att[k][s];if(v=='P')p++;else if(v=='H')hh++;else if(v=='A')a++;}}t+='<tr><td>'+s+'</td><td>'+p+'</td><td>'+hh+'</td><td>'+a+'</td></tr>';});$('monthSum').innerHTML=t+'</table>';}
+
+function stockMap(){var m={};D.stock.forEach(function(s){var k=s.code+' '+s.name;m[k]=(m[k]||0)+(s.type=='IN'?s.qty:-s.qty);});return m;}
+function refresh(){
+var ps=D.parties.map(function(p,i){return '<option value="'+i+'">'+p.name+'</option>';}).join('');$('bParty').innerHTML=ps;
+var its=D.items.map(function(p,i){return '<option value="'+i+'">'+p.code+' - '+p.name+'</option>';}).join('');$('bItem').innerHTML=its;$('sItem').innerHTML=its;fillRate();
+$('partyList').innerHTML=D.parties.map(function(p,i){return '<div class="card"><b>'+p.name+'</b><br>'+p.addr+'<br>'+p.gst+'<br><button class="b g" onclick="delParty('+i+')">Delete</button></div>';}).join('');
+$('itemList').innerHTML=D.items.map(function(p,i){return '<div class="card"><b>'+p.code+'</b> '+p.name+' - Rate '+p.rate+'<br><button class="b g" onclick="delItem('+i+')">Delete</button></div>';}).join('');
+$('oldBills').innerHTML=D.bills.map(function(b,i){return '<div style="margin:6px 0">'+b.no+' | '+b.party.name+' | '+fmt(b.c.net)+'<br><button class="b" onclick="openBill('+i+')">Open</button><button class="b g" onclick="delBill('+i+')">Delete</button></div>';}).join('')||'No bills yet';
+var sm=stockMap(),sh='<table><tr><th>Item</th><th>Stock Left</th></tr>';for(var k in sm){sh+='<tr><td>'+k+'</td><td>'+sm[k]+'</td></tr>';}$('stockSum').innerHTML=sh+'</table>';
+$('stockList').innerHTML='<table><tr><th>Date</th><th>Type</th><th>Item</th><th>Qty</th><th>PO</th><th></th></tr>'+D.stock.map(function(s,i){return '<tr><td>'+dmy(s.date)+'</td><td>'+(s.type=='IN'?'Inward':'Outward')+'</td><td>'+s.code+'</td><td>'+s.qty+'</td><td>'+s.po+'</td><td><button onclick="delStock('+i+')">x</button></td></tr>';}).join('')+'</table>';
+var tot=0,mt=0,mm=today().slice(0,7);D.bills.forEach(function(b){tot+=b.c.net;if((b.date||'').slice(0,7)==mm)mt+=b.c.net;});
+$('sumBox').innerHTML='<b>Total Bills:</b> '+D.bills.length+'<br><b>This Month Sales:</b> '+fmt(mt)+'<br><b>Total Sales:</b> '+fmt(tot)+'<br><b>Parties:</b> '+D.parties.length+'<br><b>Items:</b> '+D.items.length+'<br><b>Staff:</b> '+D.staff.length;
+renderStaff();renderLines();}
+function backup(){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='samarth-backup-'+today()+'.json';a.click();}
+function restore(e){var f=e.target.files[0];if(!f)return;var r=new FileReader();r.onload=function(){D=JSON.parse(r.result);save();refresh();alert('Backup restored');};r.readAsText(f);}
+$('bDate').value=today();$('sDate').value=today();$('aDate').value=today();$('aMonth').value=today().slice(0,7);
+refresh();
+</script>
+</body>
+  </html>
